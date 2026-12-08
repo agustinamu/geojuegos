@@ -29,6 +29,29 @@ export function span(className: string, text: string): HTMLSpanElement {
   return el;
 }
 
+// «Queda 1 intento» / «Quedan N intentos» / «Sin intentos»: mismo texto en los pips y en el veredicto.
+export function attemptsLeft(n: number): string {
+  if (n <= 0) return 'Sin intentos';
+  return n === 1 ? 'Queda 1 intento' : `Quedan ${n} intentos`;
+}
+
+// Pips de intentos (#fails): `used` rellenos de `max`, más la etiqueta de restantes.
+export function renderPips(el: HTMLElement, max: number, used: number): void {
+  el.replaceChildren(
+    ...Array.from({ length: max }, (_, i) => span('pip' + (i < used ? ' used' : ''), '')),
+    span('fails-label', attemptsLeft(max - used)),
+  );
+}
+
+// Texto para Enter sin coincidencias. `excluded` son los países que el juego ha
+// sacado de los candidatos (ya probados): si el texto casa con uno, se dice eso.
+export function noMatchText(query: string, excluded: Country[] = []): string {
+  const q = normalize(query);
+  return excluded.some((c) => normalize(c.name).includes(q))
+    ? 'Ese país ya lo has probado.'
+    : 'No hay ningún país con ese nombre.';
+}
+
 export function shuffle<T>(arr: T[]): T[] {
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -43,11 +66,12 @@ export interface ComboboxOpts {
   list: HTMLUListElement;
   candidates: () => Country[]; // ya filtrados: el juego decide exclusiones
   onPick: (c: Country) => void;
+  onNoMatch: (query: string) => void; // Enter con texto que no casa con ningún candidato
 }
 
 // Combobox con autocompletado sin acentos, navegación con flechas y clic.
 export function createCombobox(opts: ComboboxOpts): { clear(): void } {
-  const { form, input, list, candidates, onPick } = opts;
+  const { form, input, list, candidates, onPick, onNoMatch } = opts;
   let highlighted = -1;
 
   // Semántica ARIA del patrón combobox (cubre los tres juegos desde aquí).
@@ -143,7 +167,10 @@ export function createCombobox(opts: ComboboxOpts): { clear(): void } {
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const items = matches(input.value);
-    if (!items.length) return;
+    if (!items.length) {
+      if (input.value.trim()) onNoMatch(input.value);
+      return;
+    }
     pick(highlighted >= 0 ? items[highlighted] : items[0]);
   });
 

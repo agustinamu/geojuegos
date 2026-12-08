@@ -2,7 +2,7 @@ import { bearingDeg, distanceKm, loadShape, MAX_DISTANCE_KM, silhouetteSvg } fro
 import { flagThumbUrl, loadCountries } from './data';
 import type { Country } from './data';
 import type { GeoGeometryObjects } from 'd3-geo';
-import { createCombobox, loadError, qs, shuffle, span } from './ui';
+import { attemptsLeft, createCombobox, loadError, noMatchText, qs, renderPips, shuffle, span } from './ui';
 
 const MAX_ATTEMPTS = 6;
 const FLAG_OPTIONS = 8;
@@ -13,6 +13,7 @@ const form = qs<HTMLFormElement>('#guess-form');
 const input = qs<HTMLInputElement>('#guess');
 const suggestionsEl = qs<HTMLUListElement>('#suggestions');
 const attemptsEl = qs<HTMLOListElement>('#attempts');
+const failsEl = qs<HTMLDivElement>('#fails');
 const resultEl = qs<HTMLElement>('#result');
 const verdictEl = qs<HTMLParagraphElement>('#verdict');
 const flagRoundEl = qs<HTMLDivElement>('#flag-round');
@@ -35,10 +36,17 @@ const combo = createCombobox({
   list: suggestionsEl,
   candidates: () => countries.filter((c) => !guessed.has(c.iso)),
   onPick: submitGuess,
+  onNoMatch: (query) => {
+    verdictEl.className = '';
+    verdictEl.textContent = noMatchText(query, countries.filter((c) => guessed.has(c.iso)));
+  },
 });
 
 function pickRound(): Round {
-  const country = countries[Math.floor(Math.random() * countries.length)];
+  // Excluye el objetivo vigente para no repetir país en rondas seguidas (al
+  // prefetchar target es el actual; en el fallback de newRound, el anterior).
+  const pool = target ? countries.filter((c) => c.iso !== target.iso) : countries;
+  const country = pool[Math.floor(Math.random() * pool.length)];
   return { country, shape: loadShape(country.iso).catch(() => null) };
 }
 
@@ -58,9 +66,27 @@ async function newRound(): Promise<void> {
   verdictEl.className = '';
   form.hidden = false;
   combo.clear();
-  await renderSilhouette(current.shape);
-  // Con la ronda en marcha, se adelanta la descarga de la siguiente silueta.
-  prefetched = pickRound();
+  renderPips(failsEl, MAX_ATTEMPTS, 0);
+  const thisRound = round;
+  try {
+    await renderSilhouette(current.shape);
+  } catch (err) {
+    // Falló el prefetch y también el reintento: sin silueta no hay ronda. Mismo
+    // patrón que Banderas: fuera el formulario y «Jugar otra vez» a la vista.
+    if (thisRound !== round) return;
+    finished = true;
+    verdictEl.className = 'bad';
+    verdictEl.textContent = 'No se pudo cargar la silueta. Prueba otra ronda.';
+    form.hidden = true;
+    resultEl.hidden = false;
+    againBtn.focus();
+    console.error(err);
+    return;
+  } finally {
+    // El prefetch no debe depender de que el render triunfe: si renderSilhouette
+    // lanza, la siguiente ronda se quedaría sin silueta adelantada.
+    prefetched = pickRound();
+  }
   input.focus();
 }
 
@@ -95,9 +121,16 @@ function submitGuess(country: Country): void {
     span('g-pct', `${pct}%`),
   );
   attemptsEl.append(li);
+  // Los pips cuentan fallos: el intento que acierta (arriba) no pinta el suyo.
+  renderPips(failsEl, MAX_ATTEMPTS, guessed.size);
 
-  if (guessed.size >= MAX_ATTEMPTS) lose();
-  else input.focus();
+  if (guessed.size >= MAX_ATTEMPTS) {
+    lose();
+    return;
+  }
+  verdictEl.className = 'bad';
+  verdictEl.textContent = `No es ${country.name}. ${attemptsLeft(MAX_ATTEMPTS - guessed.size)}.`;
+  input.focus();
 }
 
 function win(): void {

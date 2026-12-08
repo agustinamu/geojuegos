@@ -1,6 +1,6 @@
 import { fetchText, flagUrl, loadCountries } from './data';
 import type { Country } from './data';
-import { createCombobox, loadError, qs, shuffle, span } from './ui';
+import { createCombobox, loadError, noMatchText, qs, shuffle, span } from './ui';
 
 const MAX_ATTEMPTS = 6;
 const PANELS = 6; // rejilla 2×3
@@ -36,6 +36,10 @@ const combo = createCombobox({
   list: suggestionsEl,
   candidates: () => countries.filter((c) => !guessed.has(c.iso)),
   onPick: submitGuess,
+  onNoMatch: (query) => {
+    verdictEl.className = '';
+    verdictEl.textContent = noMatchText(query, countries.filter((c) => guessed.has(c.iso)));
+  },
 });
 
 // Ratio real de la bandera parseando el SVG: varios (bd, dk, ki, no, uy) solo
@@ -57,7 +61,10 @@ function flagRatio(svgText: string): number {
 }
 
 function pickRound(): Round {
-  const country = countries[Math.floor(Math.random() * countries.length)];
+  // Excluye el objetivo vigente para no repetir país en rondas seguidas (al
+  // prefetchar target es el actual; en el fallback de newRound, el anterior).
+  const pool = target ? countries.filter((c) => c.iso !== target.iso) : countries;
+  const country = pool[Math.floor(Math.random() * pool.length)];
   return { country, svgText: fetchText(flagUrl(country.iso)).catch(() => null) };
 }
 
@@ -129,6 +136,7 @@ async function newRound(): Promise<void> {
 function submitGuess(country: Country): void {
   if (finished || input.disabled || guessed.has(country.iso)) return;
   guessed.add(country.iso);
+  verdictEl.textContent = ''; // fuera el aviso de «sin coincidencias», si lo había
   const li = document.createElement('li');
   if (country.iso === target.iso) {
     li.className = 'hit';
@@ -197,6 +205,11 @@ function lose(): void {
   finished = true;
   form.hidden = true;
   input.disabled = true;
+  // Los destapes van con 120 ms de retardo y la guarda !finished, que esta
+  // función acaba de activar: el del 6º fallo (y cualquier otro aún pendiente,
+  // si los fallos llegaron muy seguidos) se cancelaría. Se destapan todos a mano
+  // para que la bandera quede entera.
+  for (const p of panels) p.classList.add('abierto');
   const r = round;
   const delay = reduced() ? 0 : 550;
   setTimeout(() => {

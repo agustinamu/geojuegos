@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Viaje · Geojuegos</title>
+    <meta name="description" content="Viaja de un país a otro encadenando países limítrofes por tierra, con pistas de siluetas y mapa." />
+    <meta name="theme-color" content="#1e2925" />
+    <link rel="canonical" href="https://ekain.amutxastegi.com/geojuegos/viaje/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://ekain.amutxastegi.com/geojuegos/viaje/" />
+    <meta property="og:title" content="Viaje · Geojuegos" />
+    <meta property="og:description" content="Viaja de un país a otro encadenando países limítrofes por tierra, con pistas de siluetas y mapa." />
+    <meta property="og:site_name" content="Ekain" />
     <link
       rel="icon"
       href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>"
@@ -11,12 +19,6 @@
     <!-- world.json (el mayor asset) baja en paralelo con el JS; crossorigin
          imprescindible para que el preload case con el fetch() y no se duplique. -->
     <link rel="preload" href="../data/world.json" as="fetch" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&amp;family=Instrument+Serif:ital@1&amp;display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body class="game viaje">
@@ -27,8 +29,8 @@
     </header>
 
     <main>
-      <!-- Sin role="img": lo lleva el svg que se inyecta dentro; con role aquí,
-           el botón Centrar quedaría en un subárbol presentacional para AT. -->
+      <!-- Sin role: lo lleva el svg que se inyecta dentro (group, «mapa
+           interactivo»); el botón Centrar queda fuera de él, como hermano. -->
       <div id="map"></div>
 
       <p id="route"></p>
@@ -40,6 +42,7 @@
           <input
             id="guess"
             placeholder="País limítrofe…"
+            aria-label="Escribe un país limítrofe"
             spellcheck="false"
             autocomplete="off"
             aria-autocomplete="list"

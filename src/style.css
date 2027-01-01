@@ -480,6 +480,12 @@ button[aria-pressed="true"]:hover:not(:disabled) {
   color: var(--text-dim);
 }
 
+/* Recibe el foco por script para leerse y dejar las banderas a un Tab; no es un
+   control, así que no lleva el anillo. */
+.flag-q:focus {
+  outline: none;
+}
+
 #flag-round {
   width: 100%;
 }

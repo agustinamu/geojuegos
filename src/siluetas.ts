@@ -19,6 +19,7 @@ const failsEl = qs<HTMLDivElement>('#fails');
 const resultEl = qs<HTMLElement>('#result');
 const verdictEl = qs<HTMLParagraphElement>('#verdict');
 const flagRoundEl = qs<HTMLDivElement>('#flag-round');
+const flagQuestionEl = qs<HTMLParagraphElement>('.flag-q');
 const flagGridEl = qs<HTMLDivElement>('#flag-grid');
 const flagVerdictEl = qs<HTMLParagraphElement>('#flag-verdict');
 const againBtn = qs<HTMLButtonElement>('#btn-again');
@@ -143,7 +144,8 @@ function win(): void {
   verdictEl.className = 'ok';
   verdictEl.textContent = `¡Es ${target.name}! Acertado en ${guessed.size} de ${MAX_ATTEMPTS}.`;
   startFlagRound();
-  flagGridEl.querySelector<HTMLButtonElement>('button')?.focus();
+  // A la pregunta y no a la primera bandera: un segundo Enter la contestaba.
+  flagQuestionEl.focus();
 }
 
 function lose(): void {

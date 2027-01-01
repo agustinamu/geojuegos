@@ -14,6 +14,12 @@ export function loadError(el: HTMLElement, err: unknown): void {
   console.error(err);
 }
 
+// Enter mantenido: al terminar la ronda el foco pasa a «Jugar otra vez» y la
+// repetición de la tecla la pulsaba sola, sin dejar ver el resultado.
+document.addEventListener('keydown', (e) => {
+  if (e.repeat && e.key === 'Enter') e.preventDefault();
+});
+
 export function normalize(s: string): string {
   return s
     .normalize('NFD')

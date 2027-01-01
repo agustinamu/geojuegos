@@ -36,6 +36,14 @@ const NOMINATIM_QUERIES = {
   mf: 'Collectivité de Saint-Martin',
   nf: 'Norfolk Island',
 };
+// Nombres de Natural Earth que se cambian: el habitual en español y, en la isla
+// de San Martín, uno distinto para cada mitad (salían dos opciones iguales).
+const NAMES = {
+  mf: 'San Martín (Francia)',
+  sx: 'Sint Maarten',
+  sz: 'Esuatini',
+  tw: 'Taiwán',
+};
 const USER_AGENT = 'geojuegos-build/0.1 (https://github.com/agustinamu/geojuegos)';
 
 async function fetchNaturalEarth(scale) {
@@ -198,7 +206,7 @@ for (const file of readdirSync(splitDir).sort()) {
   const finalShape = trimFar(iso, fullShape);
   if (finalShape !== fullShape) writeFileSync(outFile, JSON.stringify(finalShape));
   const centroid = geoCentroid(finalShape).map((v) => Math.round(v * 1e4) / 1e4);
-  index.push({ iso, name, continent, centroid });
+  index.push({ iso, name: NAMES[iso] ?? name, continent, centroid });
 }
 
 index.sort((a, b) => a.name.localeCompare(b.name, 'es'));

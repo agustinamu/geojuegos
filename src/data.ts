@@ -7,7 +7,54 @@ export interface Country {
   name: string;
   continent: string;
   centroid: LonLat;
+  alt?: string[]; // otros nombres que entiende el buscador
 }
+
+// Otros nombres con los que se busca un país: el de antes, el del inglés, la
+// sigla… Solo los que no encuentra ya el nombre visible (sin acentos ni mayúsculas).
+const ALT_NAMES: Record<string, string[]> = {
+  ae: ['EAU'],
+  ba: ['Bosnia Herzegovina'],
+  bd: ['Bangladesh'],
+  bh: ['Bahréin', 'Bahrain'],
+  bt: ['Bhután'],
+  bw: ['Botswana'],
+  by: ['Belarús'],
+  bz: ['Belize'],
+  cd: ['Zaire', 'RDC'],
+  cw: ['Curaçao'],
+  cz: ['Chequia'],
+  dj: ['Djibouti'],
+  fj: ['Fiji'],
+  fk: ['Falkland'],
+  gb: ['Inglaterra', 'Gran Bretaña', 'Escocia', 'Gales', 'País de Gales', 'Irlanda del Norte'],
+  gw: ['Guinea Bissau', 'Guinea-Bissau', 'Guinea Bisáu'],
+  gy: ['Guayana'],
+  iq: ['Iraq'],
+  ke: ['Kenya'],
+  kg: ['Kirguizistán'],
+  kz: ['Kazajstán', 'Kazakhstan'],
+  lk: ['Ceilán'],
+  ls: ['Lesotho'],
+  md: ['Moldova'],
+  mm: ['Myanmar'],
+  mw: ['Malawi'],
+  my: ['Malaysia'],
+  nl: ['Holanda'],
+  nz: ['Nueva Zelandia'],
+  pw: ['Palau'],
+  qa: ['Qatar'],
+  rw: ['Rwanda'],
+  sr: ['Suriname'],
+  sx: ['San Martín'],
+  sz: ['Suazilandia', 'Swazilandia'],
+  th: ['Thailandia'],
+  tl: ['Timor Leste', 'Timor-Leste'],
+  tw: ['República de China'],
+  us: ['EEUU', 'EE.UU.', 'EE. UU.', 'USA', 'Estados Unidos de América'],
+  vn: ['Viet Nam'],
+  zw: ['Zimbabwe'],
+};
 
 // Territorios que no salen como país a adivinar (Siluetas y Banderas): casi nadie
 // los reconoce y eran una de cada seis rondas. Se pueden seguir escribiendo.
@@ -38,6 +85,7 @@ export async function fetchText(url: string): Promise<string> {
   return (await fetchOk(url)).text();
 }
 
-export function loadCountries(): Promise<Country[]> {
-  return fetchJson<Country[]>('../data/countries.json');
+export async function loadCountries(): Promise<Country[]> {
+  const countries = await fetchJson<Country[]>('../data/countries.json');
+  return countries.map((c) => ({ ...c, alt: ALT_NAMES[c.iso] }));
 }

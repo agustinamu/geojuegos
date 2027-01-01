@@ -43,11 +43,16 @@ export function renderPips(el: HTMLElement, max: number, used: number): void {
   );
 }
 
+// Otro nombre del país que empiece por `q` (ya normalizado), si lo hay.
+function altMatch(c: Country, q: string): string | undefined {
+  return c.alt?.find((a) => normalize(a).startsWith(q));
+}
+
 // Texto para Enter sin coincidencias. `excluded` son los países que el juego ha
 // sacado de los candidatos (ya probados): si el texto casa con uno, se dice eso.
 export function noMatchText(query: string, excluded: Country[] = []): string {
   const q = normalize(query);
-  return excluded.some((c) => normalize(c.name).includes(q))
+  return excluded.some((c) => normalize(c.name).includes(q) || altMatch(c, q))
     ? 'Ese país ya lo has probado.'
     : 'No hay ningún país con ese nombre.';
 }
@@ -101,12 +106,14 @@ export function createCombobox(opts: ComboboxOpts): { clear(): void } {
     if (!q) return [];
     const starts: Country[] = [];
     const contains: Country[] = [];
+    const byAlt: Country[] = []; // al final: «Irlanda» antes que Reino Unido por «Irlanda del Norte»
     for (const c of candidates()) {
       const n = normalize(c.name);
       if (n.startsWith(q)) starts.push(c);
       else if (n.includes(q)) contains.push(c);
+      else if (altMatch(c, q)) byAlt.push(c);
     }
-    return [...starts, ...contains].slice(0, 8);
+    return [...starts, ...contains, ...byAlt].slice(0, 8);
   }
 
   function hide(): void {
@@ -128,12 +135,15 @@ export function createCombobox(opts: ComboboxOpts): { clear(): void } {
     if (!items.length) return hide();
     // items[0] resaltado: lo que Enter enviará por defecto siempre es visible.
     highlighted = 0;
+    const q = normalize(input.value);
     list.replaceChildren(
       ...items.map((c, i) => {
         const li = document.createElement('li');
         li.id = optionId(i);
         li.setAttribute('role', 'option');
-        li.textContent = c.name;
+        // Si casa por otro nombre, se enseña: «Países Bajos (Holanda)».
+        const alt = normalize(c.name).includes(q) ? undefined : altMatch(c, q);
+        li.textContent = alt ? `${c.name} (${alt})` : c.name;
         const active = i === highlighted;
         li.classList.toggle('active', active);
         li.setAttribute('aria-selected', String(active));

@@ -137,20 +137,28 @@ export function createCombobox(opts: ComboboxOpts): { clear(): void } {
         const active = i === highlighted;
         li.classList.toggle('active', active);
         li.setAttribute('aria-selected', String(active));
-        li.addEventListener('pointerdown', (e) => {
-          e.preventDefault();
-          pick(c);
-        });
+        // click y no pointerdown: en táctil, arrastrar la lista para verla
+        // entera empieza con un pointerdown y gastaba un intento.
+        li.addEventListener('click', () => pick(c));
         return li;
       }),
     );
     list.hidden = false;
     input.setAttribute('aria-expanded', 'true');
     input.setAttribute('aria-activedescendant', optionId(highlighted));
+    // Con el teclado del móvil abierto la lista quedaba debajo de él.
+    list.scrollIntoView({ block: 'nearest' });
   }
 
-  input.addEventListener('input', () => {
-    show();
+  input.addEventListener('input', show);
+  // Al volver al campo con texto escrito, la lista reaparece sin teclear más.
+  input.addEventListener('focus', show);
+
+  // Pulsar en la lista o en «Probar» no le quita el foco al campo: si no, la
+  // lista se cerraría antes del click (y con ella lo resaltado con las flechas)
+  // y el teclado del móvil se escondería en cada intento.
+  form.addEventListener('mousedown', (e) => {
+    if (e.target !== input) e.preventDefault();
   });
 
   input.addEventListener('keydown', (e) => {
@@ -174,8 +182,7 @@ export function createCombobox(opts: ComboboxOpts): { clear(): void } {
     pick(highlighted >= 0 ? items[highlighted] : items[0]);
   });
 
-  // El setTimeout deja ganar al pointerdown de una sugerencia frente al blur.
-  input.addEventListener('blur', () => setTimeout(hide, 150));
+  input.addEventListener('blur', hide);
 
   return {
     clear(): void {

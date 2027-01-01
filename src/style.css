@@ -301,6 +301,8 @@ body.game main {
   border-top: none;
   max-height: 14rem;
   overflow-y: auto;
+  overscroll-behavior: contain; /* al llegar al final no arrastra la página */
+  scroll-margin-bottom: 0.5rem;
 }
 
 #suggestions li {
@@ -308,6 +310,16 @@ body.game main {
   cursor: pointer;
   font-size: 0.85rem;
   line-height: 1.3; /* ver button */
+}
+
+/* Con el dedo, filas de 44px: más bajas se elegía el país de al lado. */
+@media (pointer: coarse) {
+  #suggestions li {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 1rem;
+  }
 }
 
 /* El ratón solo tiñe; .active (lo que enviará Enter) lleva el tratamiento de

@@ -9,6 +9,16 @@ export interface Country {
   centroid: LonLat;
 }
 
+// Territorios que no salen como país a adivinar (Siluetas y Banderas): casi nadie
+// los reconoce y eran una de cada seis rondas. Se pueden seguir escribiendo.
+// Groenlandia y Puerto Rico no están en la lista: son conocidos.
+const TERRITORIES = new Set(
+  ('ai as aw ax bl bm ck cw eh fk fo gg gs gu hk hm im io je ky ' +
+    'mf mo mp ms nc nf nu pf pm pn sh sx tc tf vg vi wf').split(' '),
+);
+
+export const isTerritory = (c: Country): boolean => TERRITORIES.has(c.iso);
+
 // Rutas relativas a la página: todos los juegos viven en /<juego>/, un nivel
 // bajo la raíz (base './' en vite.config.ts).
 export const flagUrl = (iso: string): string => `../flags/${iso}.svg`;

@@ -1,11 +1,13 @@
 import { bearingDeg, distanceKm, loadShape, MAX_DISTANCE_KM, silhouetteSvg } from './geo';
-import { flagThumbUrl, loadCountries } from './data';
+import { flagThumbUrl, isTerritory, loadCountries } from './data';
 import type { Country } from './data';
 import type { GeoGeometryObjects } from 'd3-geo';
 import { attemptsLeft, createCombobox, loadError, noMatchText, qs, renderPips, shuffle, span } from './ui';
 
 const MAX_ATTEMPTS = 6;
 const FLAG_OPTIONS = 8;
+// Atolones e islas tan dispersos que su silueta es un recuadro con puntos: no salen.
+const SCATTERED = new Set(['fm', 'ki', 'mh', 'mv', 'pw', 'sb', 'sc', 'to', 'tv']);
 const ARROWS = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'];
 
 const shapeEl = qs<HTMLDivElement>('#shape');
@@ -23,7 +25,8 @@ const againBtn = qs<HTMLButtonElement>('#btn-again');
 
 type Round = { country: Country; shape: Promise<GeoGeometryObjects | null> };
 
-let countries: Country[] = [];
+let countries: Country[] = []; // todos: lo que se puede escribir
+let targets: Country[] = []; // los que pueden salir
 let target: Country;
 let guessed = new Set<string>();
 let finished = false;
@@ -45,7 +48,7 @@ const combo = createCombobox({
 function pickRound(): Round {
   // Excluye el objetivo vigente para no repetir país en rondas seguidas (al
   // prefetchar target es el actual; en el fallback de newRound, el anterior).
-  const pool = target ? countries.filter((c) => c.iso !== target.iso) : countries;
+  const pool = target ? targets.filter((c) => c.iso !== target.iso) : targets;
   const country = pool[Math.floor(Math.random() * pool.length)];
   return { country, shape: loadShape(country.iso).catch(() => null) };
 }
@@ -213,6 +216,7 @@ againBtn.addEventListener('click', () => newRound().catch(showLoadError));
 loadCountries()
   .then((all) => {
     countries = all;
+    targets = all.filter((c) => !isTerritory(c) && !SCATTERED.has(c.iso));
     return newRound();
   })
   .catch(showLoadError);

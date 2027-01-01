@@ -1,4 +1,4 @@
-import { fetchText, flagUrl, loadCountries } from './data';
+import { fetchText, flagUrl, isTerritory, loadCountries } from './data';
 import type { Country } from './data';
 import { createCombobox, loadError, noMatchText, qs, shuffle, span } from './ui';
 
@@ -18,7 +18,8 @@ const againBtn = qs<HTMLButtonElement>('#btn-again');
 
 type Round = { country: Country; svgText: Promise<string | null> };
 
-let countries: Country[] = [];
+let countries: Country[] = []; // todos: lo que se puede escribir
+let targets: Country[] = []; // los que pueden salir
 let target: Country;
 let guessed = new Set<string>();
 let finished = false;
@@ -63,7 +64,7 @@ function flagRatio(svgText: string): number {
 function pickRound(): Round {
   // Excluye el objetivo vigente para no repetir país en rondas seguidas (al
   // prefetchar target es el actual; en el fallback de newRound, el anterior).
-  const pool = target ? countries.filter((c) => c.iso !== target.iso) : countries;
+  const pool = target ? targets.filter((c) => c.iso !== target.iso) : targets;
   const country = pool[Math.floor(Math.random() * pool.length)];
   return { country, svgText: fetchText(flagUrl(country.iso)).catch(() => null) };
 }
@@ -267,6 +268,7 @@ againBtn.addEventListener('click', () => newRound().catch(showLoadError));
 loadCountries()
   .then((all) => {
     countries = all;
+    targets = all.filter((c) => !isTerritory(c));
     return newRound();
   })
   .catch(showLoadError);

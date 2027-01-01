@@ -62,6 +62,7 @@ let dest = ''; // B
 let optimal = 0; // óptimo BFS de A a B
 let chain: string[] = []; // cadena escrita, empieza en [A]; la punta es el actual
 let fails = 0;
+let missed = new Set<string>(); // fallos ya cobrados, «desde|país»: repetirlos no gasta intento
 let finished = false;
 let neighborsShown = false; // ayuda 3: vecinos resaltados en el mapa
 let hintToken = 0; // anti-carreras al cargar siluetas de ayuda
@@ -496,6 +497,13 @@ function submitGuess(country: Country): void {
 
   const neigh = graph.get(current) ?? new Set<string>();
   if (!neigh.has(iso)) {
+    const miss = `${current}|${iso}`;
+    if (missed.has(miss)) {
+      msg(`Ya has probado ${country.name} desde ${currentName}.`, '');
+      input.focus();
+      return;
+    }
+    missed.add(miss);
     fails++;
     renderPips(failsEl, MAX_ATTEMPTS, fails);
     if (fails >= MAX_ATTEMPTS) {
@@ -648,6 +656,7 @@ function newRound(): void {
   optimal = pair.optimal;
   chain = [origin];
   fails = 0;
+  missed = new Set();
   finished = false;
   hintToken++;
   hintShapesEl.replaceChildren();

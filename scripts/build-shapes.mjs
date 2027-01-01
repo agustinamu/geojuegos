@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import mapshaper from 'mapshaper';
 import { geoArea, geoCentroid } from 'd3-geo';
+import { trimFar } from './recorte.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const cacheDir = path.join(root, 'data', 'cache');
@@ -193,7 +194,9 @@ for (const file of readdirSync(splitDir).sort()) {
   // Centroide sobre el fichero final (winding gj2008): sobre el intermedio
   // RFC7946 d3 devuelve el antípoda y la proyección del juego se va al lado
   // opuesto de la esfera.
-  const finalShape = JSON.parse(readFileSync(path.join(shapesDir, `${iso}.json`), 'utf8'));
+  const fullShape = JSON.parse(readFileSync(outFile, 'utf8'));
+  const finalShape = trimFar(iso, fullShape);
+  if (finalShape !== fullShape) writeFileSync(outFile, JSON.stringify(finalShape));
   const centroid = geoCentroid(finalShape).map((v) => Math.round(v * 1e4) / 1e4);
   index.push({ iso, name, continent, centroid });
 }

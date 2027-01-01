@@ -29,6 +29,9 @@ Juegos de geografía en ekain.amutxastegi.com/geojuegos/.
     [geoBoundaries](https://www.geoboundaries.org) (CC BY) o Nominatim
     (ODbL), descartando candidatos que incluyan aguas territoriales (área
     ≫ superficie real del Banco Mundial vía flagmaps).
+  - A algunos países se les quita el territorio lejano (Francia sin ultramar,
+    España sin Canarias…), que encogía la silueta y movía el centroide: lista
+    en `scripts/recorte.mjs`.
   - Ojo: los GeoJSON se emiten con winding `gj2008` porque d3-geo no sigue
     RFC 7946; sin eso cada país se pinta como la esfera entera (y
     `geoCentroid` da el antípoda).
